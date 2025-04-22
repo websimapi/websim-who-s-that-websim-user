@@ -28,11 +28,17 @@
                 </svg>
                 <img id="user-avatar" src="" alt="Guess Who?">
             </div>
-             <button id="reveal-button">Reveal!</button>
+            <div class="controls">
+                 <input type="text" id="guess-input" placeholder="Enter username...">
+                 <button id="guess-button">Guess!</button>
+                 <button id="next-button" disabled>Next User</button>
+            </div>
+            <div id="message-display" class="message"></div>
         </div>
         <div class="right-panel">
             <div class="question-mark">?</div>
-            <div id="user-name-display" class="user-text">User</div>
+            <div id="user-name-display" class="user-text">???</div>
+            <div id="score-display" class="score">Score: 0</div>
         </div>
     </div>
 
