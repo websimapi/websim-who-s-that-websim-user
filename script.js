@@ -183,16 +183,6 @@ function handleGuess() {
     const userGuess = guessInput.value.trim().toLowerCase();
     const correctUsername = randomUser.username.toLowerCase();
 
-    // Reveal the user regardless of the guess outcome now
-    imageContainer.classList.remove('hidden');
-    userNameDisplay.textContent = `@${randomUser.username}`;
-
-    // Disable guessing elements after the guess
-    guessInput.disabled = true;
-    guessButton.disabled = true;
-    nextButton.disabled = false; // Enable next button
-    guessMade = true; // Mark guess as made
-
     if (userGuess === correctUsername) {
         // Correct Guess
         score++;
@@ -200,16 +190,27 @@ function handleGuess() {
         messageDisplay.textContent = 'Correct!';
         messageDisplay.className = 'message success';
 
+        imageContainer.classList.remove('hidden');
+        userNameDisplay.textContent = `@${randomUser.username}`;
+
+        // Disable guessing, enable next
+        guessInput.disabled = true;
+        guessButton.disabled = true;
+        nextButton.disabled = false;
+        guessMade = true;
+
         // Fun confetti effect!
         triggerConfetti();
 
     } else {
         // Incorrect Guess
-        messageDisplay.textContent = `Nope! The user was @${randomUser.username}. No points awarded.`;
+        messageDisplay.textContent = 'Nope! Try again.';
         messageDisplay.className = 'message error';
-        // Optionally shake the input or provide feedback (can be removed if revealing immediately)
-        // imageContainer.classList.add('shake');
-        // setTimeout(() => imageContainer.classList.remove('shake'), 500);
+        guessInput.value = ''; // Clear input for another try
+        guessInput.focus();
+         // Optionally shake the input or provide feedback
+        imageContainer.classList.add('shake');
+        setTimeout(() => imageContainer.classList.remove('shake'), 500); // Remove shake animation
     }
 }
 
