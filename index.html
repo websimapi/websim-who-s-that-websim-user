@@ -16,6 +16,14 @@
 <body>
     <div class="container">
         <div class="left-panel">
+            <div class="difficulty-selector">
+                <div class="difficulty-label">Difficulty:</div>
+                <div class="difficulty-options">
+                    <button class="difficulty-btn active" data-difficulty="easy">Easy</button>
+                    <button class="difficulty-btn" data-difficulty="medium">Medium</button>
+                    <button class="difficulty-btn" data-difficulty="hard">Hard</button>
+                </div>
+            </div>
             <div class="image-container hidden">
                 <svg class="spiky-background" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
                     <defs>
@@ -39,6 +47,7 @@
             <div class="question-mark">?</div>
             <div id="user-name-display" class="user-text">???</div>
             <div id="score-display" class="score">Score: 0</div>
+            <div id="difficulty-display" class="difficulty-text">Mode: Easy</div>
         </div>
     </div>
 

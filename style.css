@@ -75,6 +75,55 @@ body {
     width: 100%; 
 }
 
+.difficulty-selector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 15px;
+    gap: 5px;
+}
+
+.difficulty-label {
+    font-weight: bold;
+    color: white;
+    text-shadow: 1px 1px 2px black;
+    margin-bottom: 5px;
+}
+
+.difficulty-options {
+    display: flex;
+    gap: 8px;
+}
+
+.difficulty-btn {
+    padding: 6px 12px;
+    font-size: 14px;
+    border-radius: 20px;
+    border: 2px solid #ffffff;
+    background-color: rgba(255, 255, 255, 0.3);
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.difficulty-btn:hover {
+    background-color: rgba(255, 255, 255, 0.5);
+}
+
+.difficulty-btn.active {
+    background-color: yellow;
+    color: #00008b;
+    border-color: #00008b;
+}
+
+.difficulty-text {
+    font-size: 18px;
+    margin-top: 10px;
+    color: white;
+    text-shadow: 1px 1px 2px black;
+}
+
 #guess-input {
     padding: 8px 12px;
     font-size: 16px;
@@ -201,6 +250,14 @@ button:disabled {
         padding: 8px 15px;
         min-width: 100px;
     }
+    .difficulty-options {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .difficulty-btn {
+        font-size: 12px;
+        padding: 5px 10px;
+    }
 }
 
 @media (max-width: 400px) {
@@ -220,5 +277,9 @@ button:disabled {
     }
     .question-mark {
         font-size: 80px;
+    }
+    .difficulty-options {
+        width: 100%;
+        justify-content: space-between;
     }
 }

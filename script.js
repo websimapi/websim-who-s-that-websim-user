@@ -9,11 +9,14 @@ const guessButton = document.getElementById('guess-button');
 const nextButton = document.getElementById('next-button');
 const messageDisplay = document.getElementById('message-display');
 const scoreDisplay = document.getElementById('score-display');
+const difficultyDisplay = document.getElementById('difficulty-display');
+const difficultyButtons = document.querySelectorAll('.difficulty-btn');
 
 let randomUser = null;
 let currentUser = null;
 let score = 0;
 let guessMade = false; // Flag to track if a guess has been made for the current user
+let difficulty = 'easy'; // Default difficulty
 
 function generateSpikyPath(numSpikes = 24, innerRadius = 70, outerRadius = 100, centerX = 100, centerY = 100) {
     let pathData = '';
@@ -62,44 +65,164 @@ async function fetchRandomUserList(username, type) {
 
 async function getRandomUser() {
     try {
-        // Prioritize followers/following of the current user if available
+        // Get the current user
         currentUser = await window.websim.getUser();
-        if (currentUser && currentUser.username) {
-            const fetchType = Math.random() < 0.5 ? 'followers' : 'following';
-            let userList = await fetchRandomUserList(currentUser.username, fetchType);
-
-            // If the first list is empty, try the other one
-            if (userList.length === 0) {
-                console.warn(`No ${fetchType} found for ${currentUser.username}. Trying ${fetchType === 'followers' ? 'following' : 'followers'}.`);
-                const alternativeFetchType = fetchType === 'followers' ? 'following' : 'followers';
-                userList = await fetchRandomUserList(currentUser.username, alternativeFetchType);
-            }
-
-            if (userList.length > 0) {
-                 const randomIndex = Math.floor(Math.random() * userList.length);
-                 // Access the user object correctly within the 'follow' object
-                 const userData = userList[randomIndex]?.follow?.user;
-
-                if (userData && userData.username && userData.avatar_url) {
-                     console.log(`Selected user from ${fetchType}: ${userData.username}`);
-                     return userData;
-                 } else {
-                     console.warn("Selected user data incomplete from followers/following list.");
-                 }
-            } else {
-                 console.warn(`No followers or following found for ${currentUser.username}.`);
-            }
-        } else {
-           console.warn("Could not get current user info or username is null.");
+        if (!currentUser || !currentUser.username) {
+            console.warn("Could not get current user info or username is null.");
+            return await getRandomUserFromTrending();
         }
 
-        // Fallback to trending if no user found via followers/following
-        console.log("Falling back to trending feed to find a user.");
-        return await getRandomUserFromTrending();
-
+        // Choose method based on difficulty
+        switch(difficulty) {
+            case 'easy':
+                return await getEasyModeUser(currentUser.username);
+            case 'medium':
+                return await getMediumModeUser(currentUser.username);
+            case 'hard':
+                return await getHardModeUser();
+            default:
+                return await getEasyModeUser(currentUser.username);
+        }
     } catch (error) {
         console.error("Error getting random user:", error);
-        // Final fallback attempt
+        return await getRandomUserFromTrending();
+    }
+}
+
+async function getEasyModeUser(username) {
+    // This is the original method - get user from direct followers/following
+    const fetchType = Math.random() < 0.5 ? 'followers' : 'following';
+    let userList = await fetchRandomUserList(username, fetchType);
+
+    // If the first list is empty, try the other one
+    if (userList.length === 0) {
+        console.warn(`No ${fetchType} found for ${username}. Trying ${fetchType === 'followers' ? 'following' : 'followers'}.`);
+        const alternativeFetchType = fetchType === 'followers' ? 'following' : 'followers';
+        userList = await fetchRandomUserList(username, alternativeFetchType);
+    }
+
+    if (userList.length > 0) {
+        const randomIndex = Math.floor(Math.random() * userList.length);
+        const userData = userList[randomIndex]?.follow?.user;
+
+        if (userData && userData.username && userData.avatar_url) {
+            console.log(`[Easy Mode] Selected user from ${fetchType}: ${userData.username}`);
+            return userData;
+        }
+    }
+    
+    console.warn(`No suitable users found in easy mode for ${username}.`);
+    return await getRandomUserFromTrending();
+}
+
+async function getMediumModeUser(username) {
+    // Medium mode: get one level deeper - follower of follower or following of following
+    try {
+        // First get a random follower or following
+        const fetchType = Math.random() < 0.5 ? 'followers' : 'following';
+        let firstLevelUsers = await fetchRandomUserList(username, fetchType);
+        
+        // If empty, try the other list
+        if (firstLevelUsers.length === 0) {
+            const alternativeFetchType = fetchType === 'followers' ? 'following' : 'followers';
+            firstLevelUsers = await fetchRandomUserList(username, alternativeFetchType);
+        }
+        
+        if (firstLevelUsers.length === 0) {
+            console.warn("No first level connections found for medium mode.");
+            return await getRandomUserFromTrending();
+        }
+
+        // Get a random user from first level
+        const randomFirstLevelIndex = Math.floor(Math.random() * firstLevelUsers.length);
+        const firstLevelUser = firstLevelUsers[randomFirstLevelIndex]?.follow?.user;
+        
+        if (!firstLevelUser || !firstLevelUser.username) {
+            console.warn("Invalid first level user for medium mode.");
+            return await getRandomUserFromTrending();
+        }
+        
+        // Now get that user's connections (second level)
+        const secondFetchType = Math.random() < 0.5 ? 'followers' : 'following';
+        const secondLevelUsers = await fetchRandomUserList(firstLevelUser.username, secondFetchType);
+        
+        if (secondLevelUsers.length === 0) {
+            console.warn(`No ${secondFetchType} found for medium mode second level.`);
+            return await getEasyModeUser(username); // Fall back to easy mode
+        }
+        
+        // Get a random user from second level
+        const randomSecondLevelIndex = Math.floor(Math.random() * secondLevelUsers.length);
+        const secondLevelUser = secondLevelUsers[randomSecondLevelIndex]?.follow?.user;
+        
+        if (secondLevelUser && secondLevelUser.username && secondLevelUser.avatar_url) {
+            console.log(`[Medium Mode] Selected second level user: ${secondLevelUser.username}`);
+            return secondLevelUser;
+        } else {
+            console.warn("Invalid second level user for medium mode.");
+            return await getEasyModeUser(username);
+        }
+    } catch (error) {
+        console.error("Error in medium mode:", error);
+        return await getEasyModeUser(username);
+    }
+}
+
+async function getHardModeUser() {
+    // Hard mode: try to go deep or use trending/search
+    try {
+        // We'll use a mixed approach for hard mode:
+        // Option 1: Try to go through random trending profiles
+        const response = await fetch('/api/v1/feed/trending?limit=50');
+        if (!response.ok) throw new Error("Failed to fetch trending for hard mode");
+        
+        const data = await response.json();
+        const sites = data?.feed?.data || [];
+        
+        if (sites.length === 0) {
+            console.warn("No trending sites found for hard mode.");
+            return await getRandomUserFromTrending();
+        }
+        
+        // Get random site creators and try to go deeper from there
+        const attempts = Math.min(5, sites.length);
+        for (let i = 0; i < attempts; i++) {
+            const randomSiteIndex = Math.floor(Math.random() * sites.length);
+            const siteOwner = sites[randomSiteIndex]?.site?.owner;
+            
+            if (!siteOwner || !siteOwner.username) continue;
+            
+            // Try to get 5th level deep by traversing connections randomly
+            let currentUser = siteOwner;
+            let depth = 0;
+            const maxDepth = Math.floor(Math.random() * 4) + 2; // Random depth between 2-5
+            
+            while (depth < maxDepth) {
+                const fetchType = Math.random() < 0.5 ? 'followers' : 'following';
+                const connections = await fetchRandomUserList(currentUser.username, fetchType);
+                
+                if (connections.length === 0) break;
+                
+                const randomIndex = Math.floor(Math.random() * connections.length);
+                const nextUser = connections[randomIndex]?.follow?.user;
+                
+                if (!nextUser || !nextUser.username) break;
+                currentUser = nextUser;
+                depth++;
+            }
+            
+            if (depth > 0 && currentUser && currentUser.username && currentUser.avatar_url) {
+                console.log(`[Hard Mode] Found user ${currentUser.username} at depth ${depth}`);
+                return currentUser;
+            }
+        }
+        
+        // If we couldn't go deep enough, use trending
+        console.warn("Could not go deep enough in hard mode, using fallback.");
+        return await getRandomUserFromTrending();
+        
+    } catch (error) {
+        console.error("Error in hard mode:", error);
         return await getRandomUserFromTrending();
     }
 }
@@ -157,6 +280,12 @@ async function initializeGame() {
     nextButton.disabled = true;
     guessMade = false;
 
+    // Update difficulty display
+    difficultyDisplay.textContent = `Mode: ${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}`;
+
+    // Show loading message
+    messageDisplay.textContent = 'Loading user...';
+
     randomUser = await getRandomUser();
 
     if (randomUser && randomUser.avatar_url && randomUser.username) {
@@ -166,6 +295,7 @@ async function initializeGame() {
         guessButton.disabled = false; // Enable guessing
         guessInput.disabled = false;
         guessInput.focus(); // Focus input field
+        messageDisplay.textContent = ''; // Clear loading message
     } else {
         userNameDisplay.textContent = 'Error';
         userAvatar.alt = 'Error loading user';
@@ -226,6 +356,25 @@ function triggerConfetti() {
      });
 }
 
+function setDifficulty(newDifficulty) {
+    difficulty = newDifficulty;
+    
+    // Update button styles
+    difficultyButtons.forEach(btn => {
+        if (btn.dataset.difficulty === difficulty) {
+            btn.classList.add('active');
+        } else {
+            btn.classList.remove('active');
+        }
+    });
+    
+    // Update display text
+    difficultyDisplay.textContent = `Mode: ${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}`;
+    
+    // Reset game with new difficulty
+    loadNextUser();
+}
+
 function loadNextUser() {
     initializeGame(); // Re-initialize to get a new user and reset state
 }
@@ -238,6 +387,15 @@ guessInput.addEventListener('keypress', function(event) {
     if (event.key === 'Enter' && !guessButton.disabled) {
         handleGuess();
     }
+});
+
+// Difficulty button event listeners
+difficultyButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+        if (btn.dataset.difficulty !== difficulty) {
+            setDifficulty(btn.dataset.difficulty);
+        }
+    });
 });
 
 // Initialize
