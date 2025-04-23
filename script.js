@@ -7,6 +7,7 @@ const spikyBackgroundPath = document.querySelector('.spiky-background path');
 const guessInput = document.getElementById('guess-input');
 const guessButton = document.getElementById('guess-button');
 const nextButton = document.getElementById('next-button');
+const profileButton = document.getElementById('profile-button');
 const messageDisplay = document.getElementById('message-display');
 const scoreDisplay = document.getElementById('score-display');
 const difficultyDisplay = document.getElementById('difficulty-display');
@@ -278,6 +279,7 @@ async function initializeGame() {
     guessButton.disabled = true; // Disable until user is loaded
     guessInput.disabled = true;
     nextButton.disabled = true;
+    profileButton.disabled = true; // Disable profile button
     guessMade = false;
 
     // Update difficulty display
@@ -318,11 +320,16 @@ function handleGuess() {
     imageContainer.classList.remove('hidden');
     userNameDisplay.textContent = `@${randomUser.username}`;
 
-    // Disable guessing controls, enable next button
+    // Disable guessing controls, enable next button and profile button
     guessInput.disabled = true;
     guessButton.disabled = true;
     nextButton.disabled = false;
-
+    profileButton.disabled = false;
+    
+    // Set up profile button to link to the correct URL
+    profileButton.onclick = () => {
+        window.open(`https://websim.ai/@${randomUser.username}`, '_blank');
+    };
 
     if (userGuess === correctUsername) {
         // Correct Guess

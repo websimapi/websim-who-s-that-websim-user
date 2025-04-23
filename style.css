@@ -211,6 +211,24 @@ button:disabled {
     opacity: 0.7;
 }
 
+.profile-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background-color: #4285f4;
+    color: white;
+}
+
+.profile-btn:hover:not(:disabled) {
+    background-color: #2a75f3;
+}
+
+.profile-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
 @media (max-width: 700px) { 
     .container {
         flex-direction: column;
